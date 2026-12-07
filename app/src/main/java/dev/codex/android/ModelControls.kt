@@ -44,8 +44,8 @@ internal fun ModelControls(model: String, effort: String, options: List<ModelOpt
                 style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f, fill = false))
             Box(Modifier.graphicsLayer { rotationZ = modelChevron.value }) { LucideIcon(R.drawable.lucide_chevron_down, size = 14.dp) }
         }
-        Box {
-            CompactPill(onClick = { effortPicker = true }, enabled = enabled && !loading, expanded = effortPicker,
+        AppMenuAnchor { captureAnchor ->
+            CompactPill(onClick = { captureAnchor(); effortPicker = true }, enabled = enabled && !loading, expanded = effortPicker,
                 modifier = Modifier.semantics { contentDescription = "切换思考程度" }) {
                 LucideIcon(R.drawable.lucide_brain, size = 16.dp)
                 Text(ModelSelection.label(effort), style = MaterialTheme.typography.labelLarge,
@@ -74,8 +74,8 @@ internal fun ModelControls(model: String, effort: String, options: List<ModelOpt
                 icon = R.drawable.lucide_refresh_cw, description = "刷新模型列表")
         }) {
             Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = AppLayout.gutter).padding(bottom = 8.dp)) {
-                if (groups.isNotEmpty()) Box(Modifier.fillMaxWidth()) {
-                    TextButton(onClick = { focus.clearFocus(); providerMenu = true }, enabled = enabled && !loading,
+                if (groups.isNotEmpty()) AppMenuAnchor(Modifier.fillMaxWidth()) { captureAnchor ->
+                    TextButton(onClick = { captureAnchor(); focus.clearFocus(); providerMenu = true }, enabled = enabled && !loading,
                         modifier = Modifier.fillMaxWidth().semantics { contentDescription = "切换供应商" },
                         contentPadding = PaddingValues(horizontal = 4.dp)) {
                         Text("供应商", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)

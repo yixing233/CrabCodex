@@ -122,8 +122,8 @@ private fun WorkspaceToolTabs(tabs: List<WorkspaceTab>, activeKey: String?, onSe
             tabs.forEach { tab ->
                 WorkspaceTabIcon(tab, expanded, tab.key == activeKey, suffix) { onSelect(tab) }
             }
-            Box {
-                Surface(onClick = { onCreating(true) }, shape = RoundedCornerShape(12.dp),
+            AppMenuAnchor { captureAnchor ->
+                Surface(onClick = { captureAnchor(); onCreating(true) }, shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth().height(42.dp).testTag("workspace-new-tab$suffix")) {

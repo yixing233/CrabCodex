@@ -2,6 +2,9 @@ package dev.codex.android
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -19,6 +22,53 @@ class ApprovalModeSettingsTest {
     @Before @After fun reset() {
         check(context.packageName in setOf("dev.codex.android.preview", "dev.codex.android.settings.preview"))
         check(context.getSharedPreferences("runtime", Context.MODE_PRIVATE).edit().remove("approvalMode").commit())
+    }
+
+    @Test fun followsTouchPositionAndKeepsTheMenuInsideTheScreen() {
+        ActivityScenario.launch<RenderPreviewActivity>(
+            Intent(context, RenderPreviewActivity::class.java).putExtra("scene", "approval-mode")).use {
+            val setting = compose.onNodeWithTag("approval-mode-setting").performScrollTo()
+            fun menuBounds(): Rect {
+                val node = compose.onNodeWithTag("approval-mode-menu").assertIsDisplayed().fetchSemanticsNode()
+                return compose.runOnIdle {
+                    val coordinates = node.layoutInfo.coordinates
+                    val position = coordinates.positionOnScreen()
+                    Rect(position.x, position.y, position.x + coordinates.size.width, position.y + coordinates.size.height)
+                }
+            }
+            fun dismiss() {
+                InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+                compose.onNodeWithTag("approval-mode-menu").assertDoesNotExist()
+                setting.assertTextContains("每次询问")
+            }
+            val density = context.resources.displayMetrics.density
+            val screenWidth = context.resources.displayMetrics.widthPixels
+            setting.performTouchInput { click(Offset(width * 0.1f, height / 2f)) }
+            val left = menuBounds()
+            capturePreviewScreenshot("approval-mode-left.png")
+            dismiss()
+            setting.performTouchInput { click(Offset(width * 0.9f, height / 2f)) }
+            val right = menuBounds()
+            capturePreviewScreenshot("approval-mode-right.png")
+            assertTrue("Menu follows the touch horizontally: $left -> $right", right.left > left.left + 24f * density)
+            assertTrue("Left edge stays inset", left.left >= 12f * density - 1f)
+            assertTrue("Right edge stays inset", right.right <= screenWidth - 12f * density + 1f)
+            dismiss()
+            setting.performClick()
+            val centered = menuBounds()
+            assertEquals(screenWidth / 2f, centered.center.x, 2f)
+            assertTrue(centered.left > left.left && centered.left < right.left)
+            dismiss()
+            setting.performTouchInput {
+                down(Offset(width * 0.9f, height / 2f))
+                cancel()
+            }
+            compose.onNodeWithTag("approval-mode-menu").assertDoesNotExist()
+            setting.performClick()
+            assertEquals("Cancelled gestures do not leave a stale accessibility anchor",
+                screenWidth / 2f, menuBounds().center.x, 2f)
+            dismiss()
+        }
     }
 
     @Test fun selectsEachPresetAndKeepsTheChoiceAcrossRecreation() {

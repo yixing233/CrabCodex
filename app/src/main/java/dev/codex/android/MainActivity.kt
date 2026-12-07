@@ -387,8 +387,8 @@ private fun ProjectAddButton(s: CodexState, vm: CodexViewModel, onAdded: () -> U
     val complete = { adding = false; creating = false; name = ""; onAdded() }
     SharedFolderPicker(s.cwd, s.canChangeWorkspace, onSelected = { vm.useSharedProject(it, complete) },
         trigger = { pickerEnabled, chooseFolder ->
-            Box {
-                IconButton(onClick = { vm.clearError(); adding = true }, enabled = pickerEnabled,
+            AppMenuAnchor { captureAnchor ->
+                IconButton(onClick = { captureAnchor(); vm.clearError(); adding = true }, enabled = pickerEnabled,
                     modifier = Modifier.size(36.dp)) { LucideIcon(R.drawable.lucide_plus, "添加项目", size = 18.dp) }
                 AppDropdownMenu(expanded = adding, onDismissRequest = { adding = false },
                     modifier = Modifier.testTag("project-add-menu")) {

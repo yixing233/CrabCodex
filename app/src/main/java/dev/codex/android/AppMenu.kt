@@ -9,6 +9,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -31,6 +33,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
@@ -49,17 +54,54 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import kotlin.math.roundToInt
 
 private val LocalMenuInteractive = staticCompositionLocalOf { true }
+private val LocalMenuAnchor = staticCompositionLocalOf<AppMenuAnchorState?> { null }
+
+private class AppMenuAnchorState {
+    var pendingTouchFraction: Float? = null
+    var touchFraction by mutableStateOf<Float?>(null)
+
+    fun capture() { touchFraction = pendingTouchFraction }
+}
+
+/** Call captureAnchor in the trigger's onClick before opening its menu. */
+@Composable
+internal fun AppMenuAnchor(modifier: Modifier = Modifier,
+    content: @Composable BoxScope.(captureAnchor: () -> Unit) -> Unit) {
+    val anchor = remember { AppMenuAnchorState() }
+    CompositionLocalProvider(LocalMenuAnchor provides anchor) {
+        Box(modifier.onPreviewKeyEvent { anchor.pendingTouchFraction = null; false }.pointerInput(anchor) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                anchor.pendingTouchFraction = (down.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                try {
+                    do {
+                        // Observe after the child's clickable has handled this event; never consume it.
+                        val event = awaitPointerEvent(PointerEventPass.Final)
+                        if (event.changes.size > 1 || event.changes.any {
+                            it.id == down.id && (it.position - down.position).getDistance() > viewConfiguration.touchSlop
+                        }) anchor.pendingTouchFraction = null
+                    } while (event.changes.any { it.pressed })
+                } finally {
+                    // Cancelled taps and scroll gestures must not affect a later accessibility click.
+                    anchor.pendingTouchFraction = null
+                }
+            }
+        }) { content(anchor::capture) }
+    }
+}
 
 private class AppMenuPosition(private val margin: Int, private val gap: Int,
-    private val topInset: Int, private val bottomInset: Int) : PopupPositionProvider {
+    private val topInset: Int, private val bottomInset: Int, private val anchorFraction: Float) : PopupPositionProvider {
     var origin by mutableStateOf(TransformOrigin.Center)
     var startScale by mutableStateOf(Offset(0.6f, 0.25f))
 
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize,
         layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
-        val preferredX = if (layoutDirection == LayoutDirection.Ltr) anchorBounds.left else anchorBounds.right - popupContentSize.width
+        val anchorX = anchorBounds.left + anchorBounds.width * anchorFraction
+        val preferredX = (anchorX - popupContentSize.width / 2f).roundToInt()
         val left = preferredX.coerceIn(margin, (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin))
         val fitsBelow = anchorBounds.bottom + gap + popupContentSize.height <= windowSize.height - margin - bottomInset
         val above = !fitsBelow && anchorBounds.top > windowSize.height - anchorBounds.bottom
@@ -67,7 +109,7 @@ private class AppMenuPosition(private val margin: Int, private val gap: Int,
         val top = preferredY.coerceIn(margin + topInset,
             (windowSize.height - popupContentSize.height - margin - bottomInset).coerceAtLeast(margin + topInset))
         origin = TransformOrigin(
-            ((anchorBounds.center.x - left).toFloat() / popupContentSize.width.coerceAtLeast(1)).coerceIn(0f, 1f),
+            ((anchorX - left) / popupContentSize.width.coerceAtLeast(1)).coerceIn(0f, 1f),
             if (above) 1f else 0f)
         startScale = Offset((anchorBounds.width.toFloat() / popupContentSize.width.coerceAtLeast(1)).coerceIn(0.25f, 0.85f),
             (anchorBounds.height.toFloat() / popupContentSize.height.coerceAtLeast(1)).coerceIn(0.12f, 0.6f))
@@ -90,23 +132,31 @@ internal fun AppDropdownMenu(expanded: Boolean, onDismissRequest: () -> Unit,
     val density = LocalDensity.current
     val topInset = WindowInsets.systemBars.getTop(density)
     val bottomInset = WindowInsets.systemBars.getBottom(density)
-    val position = remember(density, topInset, bottomInset) {
-        with(density) { AppMenuPosition(12.dp.roundToPx(), 6.dp.roundToPx(), topInset, bottomInset) }
+    val anchor = LocalMenuAnchor.current
+    val anchorFraction = anchor?.touchFraction ?: 0.5f
+    val position = remember(density, topInset, bottomInset, anchorFraction) {
+        with(density) { AppMenuPosition(12.dp.roundToPx(), 6.dp.roundToPx(), topInset, bottomInset, anchorFraction) }
     }
     val backdrop = LocalAppBackdrop.current
     val dark = colors.surface.luminance() < 0.5f
     val menuShape = remember { ContinuousRoundedShape(28.dp) }
-    val viewportHeight = with(density) { (LocalWindowInfo.current.containerSize.height - topInset - bottomInset).toDp() }
+    val windowSize = LocalWindowInfo.current.containerSize
+    val viewportHeight = with(density) { (windowSize.height - topInset - bottomInset).toDp() }
+    val maxWidth = with(density) { (windowSize.width.toDp() - 24.dp).coerceIn(1.dp, 320.dp) }
     val maxHeight = minOf(420.dp, (viewportHeight - 24.dp).coerceAtLeast(96.dp))
     if (visibility.currentState || visibility.targetState) {
-        DisposableEffect(backdrop) {
+        DisposableEffect(backdrop, anchor) {
             backdrop?.let { it.requestedCapture++; it.readers++ }
-            onDispose { backdrop?.let { it.readers-- } }
+            onDispose {
+                backdrop?.let { it.readers-- }
+                anchor?.touchFraction = null
+            }
         }
         Popup(popupPositionProvider = position, onDismissRequest = onDismissRequest,
             properties = PopupProperties(focusable = expanded, clippingEnabled = false)) {
             var menuPosition by remember { mutableStateOf(Offset.Zero) }
-            Box(modifier.widthIn(min = 216.dp, max = 320.dp).width(IntrinsicSize.Max).heightIn(max = maxHeight)
+            Box(Modifier.widthIn(max = maxWidth).then(modifier)
+                .widthIn(min = minOf(216.dp, maxWidth), max = maxWidth).width(IntrinsicSize.Max).heightIn(max = maxHeight)
                 .onGloballyPositioned { menuPosition = it.positionOnScreen() }
                 .graphicsLayer {
                     val fraction = progress.value

@@ -1,6 +1,5 @@
 package dev.codex.android
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -12,10 +11,10 @@ internal fun ApprovalModeSetting(selected: ApprovalMode, enabled: Boolean, onSel
     var expanded by remember { mutableStateOf(false) }
     val interactive = enabled && LocalNavigationActive.current
     LaunchedEffect(interactive) { if (!interactive) expanded = false }
-    Box(Modifier.fillMaxWidth()) {
+    AppMenuAnchor(Modifier.fillMaxWidth()) { captureAnchor ->
         SettingsEntryRow(R.drawable.lucide_settings_2, "运行权限", selected.label, enabled = interactive,
             modifier = Modifier.testTag("approval-mode-setting"), trailingIcon = R.drawable.lucide_chevron_down,
-            onClick = { expanded = true })
+            onClick = { captureAnchor(); expanded = true })
         AppDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
             modifier = Modifier.testTag("approval-mode-menu")) {
             ApprovalMode.entries.forEach { mode ->

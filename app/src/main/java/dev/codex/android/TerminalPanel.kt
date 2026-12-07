@@ -83,8 +83,8 @@ internal fun TerminalPanel(session: TerminalSession, onStart: () -> Unit) {
             if (state.starting) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
             else if (state.running) TextButton(onClick = session::stop) { Text("结束终端") }
             else TextButton(onClick = onStart) { Text(if (state.generation == 0L) "启动终端" else "重新启动") }
-            Box {
-                TextButton(onClick = { menu = true }) { Text("更多") }
+            AppMenuAnchor { captureAnchor ->
+                TextButton(onClick = { captureAnchor(); menu = true }) { Text("更多") }
                 AppDropdownMenu(expanded = menu, onDismissRequest = { menu = false },
                     modifier = Modifier.testTag("terminal-more-menu")) {
                     AppMenuItem("粘贴", enabled = state.running, onClick = { menu = false; session.emulation.onPasteTextFromClipboard() })

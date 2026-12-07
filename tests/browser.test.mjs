@@ -14,7 +14,7 @@ async function fixture(t, handler) {
   const server = http.createServer(handler);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); await rm(directory, { recursive: true }); });
-  return { CODEX_ANDROID_BROWSER_ENDPOINT: `http://127.0.0.1:${server.address().port}`, CODEX_ANDROID_BROWSER_TOKEN_FILE: tokenFile };
+  return { CRABCODEX_BROWSER_ENDPOINT: `http://127.0.0.1:${server.address().port}`, CRABCODEX_BROWSER_TOKEN_FILE: tokenFile };
 }
 
 test('browser MCP tools are advertised for interactive rendering and return fresh snapshots', async t => {
@@ -44,7 +44,7 @@ test('browser input validation blocks invented targets, invalid actions, coordin
     ['browser_snapshot', { javascript: 'anything' }], ['browser_scroll', { y: 10001 }],
   ];
   for (const [name, args] of cases) await assert.rejects(callBrowserTool(name, args));
-  await assert.rejects(callBrowserTool('browser_tabs', {}, { CODEX_ANDROID_BROWSER_ENDPOINT: 'https://remote.test' }), /loopback/);
+  await assert.rejects(callBrowserTool('browser_tabs', {}, { CRABCODEX_BROWSER_ENDPOINT: 'https://remote.test' }), /loopback/);
 });
 
 test('browser propagates stale-reference failures and rejects redirects without forwarding the token', async t => {

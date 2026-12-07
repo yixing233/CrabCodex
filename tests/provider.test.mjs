@@ -9,8 +9,8 @@ const config = { id: 'android_' + 'a'.repeat(24), baseUrl: 'https://gateway.exam
 test('routes third-party credentials through env without changing the parent or command line', () => {
   const parent = { PATH: '/bin', OPENAI_API_KEY: 'official-fixture' };
   const result = providerOptions(config, parent);
-  assert.equal(result.env.CODEX_ANDROID_API_KEY, config.apiKey);
-  assert.equal(parent.CODEX_ANDROID_API_KEY, undefined);
+  assert.equal(result.env.CRABCODEX_API_KEY, config.apiKey);
+  assert.equal(parent.CRABCODEX_API_KEY, undefined);
   assert.ok(!JSON.stringify(result.args).includes(config.apiKey));
   assert.ok(result.args.includes('model="vendor/model"'));
   assert.ok(result.args.includes(`model_provider="${config.id}"`));
@@ -19,8 +19,8 @@ test('routes third-party credentials through env without changing the parent or 
 });
 
 test('official mode drops stale third-party env and overrides the provider selection', () => {
-  const result = providerOptions({}, { CODEX_ANDROID_API_KEY: 'stale', OPENAI_API_KEY: 'official-fixture' });
-  assert.equal(result.env.CODEX_ANDROID_API_KEY, undefined);
+  const result = providerOptions({}, { CRABCODEX_API_KEY: 'stale', OPENAI_API_KEY: 'official-fixture' });
+  assert.equal(result.env.CRABCODEX_API_KEY, undefined);
   assert.equal(result.env.OPENAI_API_KEY, 'official-fixture');
   assert.deepEqual(result.args, [...toolOptions(), '-c', 'model_provider="openai"', 'app-server']);
 });

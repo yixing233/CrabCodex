@@ -1,5 +1,5 @@
 // Run in the pinned runtime image, with --network none and a disposable HOME:
-// docker run --rm --network none -v C:/code/codex-android:/work:ro -w /work codex-android-runtime:x86_64 node --test tests/provider-cli.integration.mjs
+// docker run --rm --network none -v C:/code/CrabCodex:/work:ro -w /work crabcodex-runtime:x86_64 node --test tests/provider-cli.integration.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';

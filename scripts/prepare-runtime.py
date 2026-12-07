@@ -26,7 +26,7 @@ CODEX_VERSION = '0.173.0'
 NODE_IMAGE = 'node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c'
 
 def open_url(url):
-    return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 codex-android-runtime-builder'}), timeout=120)
+    return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 crabcodex-runtime-builder'}), timeout=120)
 
 def sha(path):
     return hashlib.file_digest(path.open('rb'), 'sha256').hexdigest()
@@ -125,9 +125,9 @@ COPY codex.tar.gz /tmp/codex.tar.gz
 RUN mkdir -p /opt/codex && tar -xzf /tmp/codex.tar.gz -C /opt/codex && rm /tmp/codex.tar.gz
 RUN find /opt/codex -maxdepth 3 -type f | head -25
 RUN test -x /opt/codex/bin/codex && ln -s /opt/codex/bin/codex /usr/local/bin/codex
-RUN mkdir -p /root/projects /tmp /opt/codex-android && chmod 1777 /tmp && codex --version && node --version && git --version
+RUN mkdir -p /root/projects /tmp /opt/crabcodex && chmod 1777 /tmp && codex --version && node --version && git --version
 ''')
-    tag = 'codex-android-runtime:' + arch
+    tag = 'crabcodex-runtime:' + arch
     subprocess.run(['docker', 'build', '--platform', platform, '-t', tag, str(cache)], check=True)
     container = subprocess.check_output(['docker', 'create', '--platform', platform, tag], text=True).strip()
     export = cache / 'rootfs.tar'

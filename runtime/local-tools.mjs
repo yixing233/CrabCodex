@@ -31,7 +31,7 @@ export async function fetchText(args) {
   try {
     for (let redirects = 0; redirects <= 5; redirects++) {
       const response = await fetch(url, { signal: controller.signal, redirect: 'manual',
-        headers: { Accept: 'text/*, application/json, application/xml', 'User-Agent': 'codex-android-tools/1' } });
+        headers: { Accept: 'text/*, application/json, application/xml', 'User-Agent': 'crabcodex-tools/1' } });
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         await response.body?.cancel();
         const location = response.headers.get('location');
@@ -100,7 +100,7 @@ export async function handleToolRequest(request) {
   if (request.method === 'initialize') {
     const versions = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'];
     return { ...response, result: { protocolVersion: versions.includes(request.params?.protocolVersion) ? request.params.protocolVersion : versions.at(-1),
-      capabilities: { tools: {} }, serverInfo: { name: 'codex-android-local-tools', version: '1.0.0' } } };
+      capabilities: { tools: {} }, serverInfo: { name: 'crabcodex-local-tools', version: '1.0.0' } } };
   }
   if (request.method === 'ping') return { ...response, result: {} };
   if (request.method === 'tools/list') return { ...response, result: { tools: localTools } };

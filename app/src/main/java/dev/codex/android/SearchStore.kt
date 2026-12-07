@@ -15,6 +15,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 class SearchStore(context: Context) {
     private val prefs = context.getSharedPreferences("web_search", Context.MODE_PRIVATE)
+    // Keystore alias is persisted data: renaming it would orphan secrets encrypted by earlier releases.
     private val alias = "codex_android_search_v1"
 
     init { migrate() }

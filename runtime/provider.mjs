@@ -6,7 +6,7 @@ const desktopUserAgent = 'Codex Desktop/0.174.0-alpha.17 (Windows 10.0.28000; x8
 /** Build CLI overrides without modifying config.toml or official account credentials. */
 export function providerOptions(config = {}, environment = process.env) {
   const env = { ...environment };
-  delete env.CODEX_ANDROID_API_KEY;
+  delete env.CRABCODEX_API_KEY;
   const providerRevision = typeof config.revision === 'string' ? config.revision : 'legacy';
   if (!config.id) return { args: [...toolOptions(), '-c', 'model_provider="openai"', 'app-server'], env, providerRevision };
   let url;
@@ -20,9 +20,9 @@ export function providerOptions(config = {}, environment = process.env) {
   // JSON string escaping is also valid for these TOML basic string values.
   const quote = JSON.stringify;
   const provider = `{ name = "Custom API", base_url = ${quote(config.baseUrl)}, wire_api = "responses", ` +
-    'env_key = "CODEX_ANDROID_API_KEY", requires_openai_auth = false, supports_websockets = false, ' +
+    'env_key = "CRABCODEX_API_KEY", requires_openai_auth = false, supports_websockets = false, ' +
     `http_headers = { "User-Agent" = ${quote(desktopUserAgent)}, originator = "Codex Desktop" } }`;
-  env.CODEX_ANDROID_API_KEY = config.apiKey;
+  env.CRABCODEX_API_KEY = config.apiKey;
   const models = config.models ?? [];
   if (!Array.isArray(models) || models.length > 2000 || models.some(model => !model || typeof model.id !== 'string' ||
       !model.id || model.id.length > 256 || /[\s\x00-\x1f\x7f]/.test(model.id) ||

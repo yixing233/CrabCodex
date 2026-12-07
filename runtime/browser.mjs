@@ -42,11 +42,11 @@ export async function callBrowserTool(name, args = {}, environment = process.env
   if (name === 'browser_click' && !args.ref && !(typeof args.x === 'number' && typeof args.y === 'number')) throw new Error('Click requires a ref or x/y coordinates');
   if (name === 'browser_navigate' && (!args.operation || args.operation === 'open') && !args.url) throw new Error('Open requires an HTTP(S) URL');
   if (name === 'browser_tabs' && ['select', 'close'].includes(args.operation) && !args.tab_id) throw new Error('Tab operation requires tab_id');
-  const endpoint = new URL(environment.CODEX_ANDROID_BROWSER_ENDPOINT || 'http://127.0.0.1:43128');
+  const endpoint = new URL(environment.CRABCODEX_BROWSER_ENDPOINT || 'http://127.0.0.1:43128');
   if (endpoint.protocol !== 'http:' || endpoint.hostname !== '127.0.0.1' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash || endpoint.pathname !== '/') throw new Error('Browser endpoint must be a local loopback address');
   let token;
-  try { token = readFileSync(environment.CODEX_ANDROID_BROWSER_TOKEN_FILE || join(homedir(), '.codex-android-token'), 'utf8').trim(); }
-  catch { throw new Error('Open codex-android to start the built-in browser'); }
+  try { token = readFileSync(environment.CRABCODEX_BROWSER_TOKEN_FILE || join(homedir(), '.crabcodex-token'), 'utf8').trim(); }
+  catch { throw new Error('Open CrabCodex to start the built-in browser'); }
   if (!/^[a-f0-9]{64}$/.test(token)) throw new Error('Browser token is invalid');
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 22000);
@@ -70,7 +70,7 @@ export async function callBrowserTool(name, args = {}, environment = process.env
     return result;
   } catch (error) {
     if (controller.signal.aborted) throw new Error('Browser operation timed out. Read a fresh snapshot before retrying.');
-    if (error instanceof TypeError) throw new Error('Built-in browser is offline. Open codex-android and retry.');
+    if (error instanceof TypeError) throw new Error('Built-in browser is offline. Open CrabCodex and retry.');
     throw error;
   } finally { clearTimeout(timeout); }
 }

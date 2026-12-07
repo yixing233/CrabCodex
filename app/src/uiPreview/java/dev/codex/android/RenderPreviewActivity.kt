@@ -176,13 +176,13 @@ object RenderFixtures {
                 outputTokens = 512, inputTokens = 18_400, cachedInputTokens = 15_900, contextTokens = 18_912, contextWindow = 272_000,
                 totalInputTokens = 46_800, totalOutputTokens = 3_400, totalCachedInputTokens = 39_100, toolSpecBytes = 4_000),
             models = listOf(ModelOption("gpt-6.1-sol", "GPT-6.1 Sol", listOf("low", "medium", "high", "xhigh", "max", "ultra"), "high")),
-            cwd = "/root/projects/codex-android", threadId = "preview-thread", items = messages("activity"),
-            projects = listOf(LocalProject("codex-android", "/root/projects/codex-android"), LocalProject("api-gateway", "/root/projects/api-gateway"),
+            cwd = "/root/projects/CrabCodex", threadId = "preview-thread", items = messages("activity"),
+            projects = listOf(LocalProject("CrabCodex", "/root/projects/CrabCodex"), LocalProject("api-gateway", "/root/projects/api-gateway"),
                 LocalProject("notes", "/root/projects/notes"), LocalProject("personal-site", "/root/projects/personal-site")),
-            threads = listOf(ChatThread("preview-thread", "收紧布局并完善供应商管理", "/root/projects/codex-android"),
-                ChatThread("preview-models", "实现模型和思考程度切换", "/root/projects/codex-android"),
+            threads = listOf(ChatThread("preview-thread", "收紧布局并完善供应商管理", "/root/projects/CrabCodex"),
+                ChatThread("preview-models", "实现模型和思考程度切换", "/root/projects/CrabCodex"),
                 ChatThread("preview-tests", "运行测试并检查失败原因", "/root/projects/api-gateway"),
-                ChatThread("preview-render", "完善 Markdown 与代码高亮", "/root/projects/codex-android"),
+                ChatThread("preview-render", "完善 Markdown 与代码高亮", "/root/projects/CrabCodex"),
                 ChatThread("preview-loose", "整理本周的想法", "")), nextCursor = "preview-next")
     }
 
@@ -192,7 +192,7 @@ object RenderFixtures {
             return "你好, ${'$'}name 👋"
         }
 
-        val result = greet("codex-android 的长行示例：向右滑动可查看末尾 END")
+        val result = greet("CrabCodex 的长行示例：向右滑动可查看末尾 END")
     """.trimIndent()
     val diff = """
         diff --git a/Main.kt b/Main.kt

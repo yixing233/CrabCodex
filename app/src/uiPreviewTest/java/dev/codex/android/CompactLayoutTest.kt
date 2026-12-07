@@ -52,7 +52,7 @@ class CompactLayoutTest {
                 compose.onNodeWithTag("drawer-settings").getUnclippedBoundsInRoot())
             compose.onNodeWithTag("drawer-project-list").performTouchInput { swipeDown() }
             // The active project is expanded by default and lists its own conversations inline.
-            compose.onNodeWithTag("drawer-project-codex-android").assertIsDisplayed()
+            compose.onNodeWithTag("drawer-project-CrabCodex").assertIsDisplayed()
             compose.onNodeWithText("实现模型和思考程度切换").assertIsDisplayed()
             // Collapsed project chats stay inside the project; only loose chats appear in recents.
             compose.onNodeWithText("运行测试并检查失败原因").assertDoesNotExist()

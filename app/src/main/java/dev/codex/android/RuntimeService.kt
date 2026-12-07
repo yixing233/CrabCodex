@@ -35,10 +35,10 @@ class RuntimeService : Service() {
             NotificationChannel("runtime", "本机开发环境", NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         startForeground(1, Notification.Builder(this, "runtime").setSmallIcon(R.drawable.ic_stat_runtime)
-            .setContentTitle("codex-android 正在运行")
+            .setContentTitle("CrabCodex 正在运行")
             .setContentText("内置 Codex CLI 与终端 · 点击返回工作台")
             .setContentIntent(open).setOngoing(true).build())
-        wakeLock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "codex-android:runtime")
+        wakeLock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "crabcodex:runtime")
             .apply { acquire(6 * 60 * 60 * 1000L) }
     }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -51,7 +51,7 @@ class RuntimeService : Service() {
             }) { directory ->
                 val runtime = EmbeddedRuntime(this@RuntimeService)
                 check(runtime.installed()) { "请先初始化内置环境" }
-                runtime.process(listOf("/usr/bin/python3", "-u", "/opt/codex-android/terminal.py", directory))
+                runtime.process(listOf("/usr/bin/python3", "-u", "/opt/crabcodex/terminal.py", directory))
             }
         }
         if (started) return START_NOT_STICKY

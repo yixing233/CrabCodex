@@ -1,6 +1,6 @@
-# codex-android 产品定位
+# CrabCodex 产品定位
 
-codex-android 是基于 Codex CLI 的 Android 图形客户端。产品体验以桌面 Codex 为参照，在手机上完成选项目、发起任务、跟踪执行、审阅变更、审批和继续历史会话的完整流程。它是独立开发的客户端，项目名不表示 OpenAI 官方 Android 产品。
+CrabCodex 是基于 Codex CLI 的 Android 图形客户端。产品体验以桌面 Codex 为参照，在手机上完成选项目、发起任务、跟踪执行、审阅变更、审批和继续历史会话的完整流程。它是独立开发的客户端，项目名不表示 OpenAI 官方 Android 产品。
 
 ## 使用体验
 

@@ -6,7 +6,7 @@ Android 客户端继续使用 Codex CLI 0.173.0 的执行循环。工具不是�
 
 `runtime/tool-options.mjs` 为官方和第三方供应商注入同一组启动参数：开启 `tools.update_plan.enabled`、开启普通模式的 `features.default_mode_request_user_input`，并用 `web_search="disabled"` 关闭 CLI 托管的 Responses 搜索工具。参数不修改用户的 `config.toml` 或 `auth.json`，也不包含供应商密钥。
 
-App 自带的本地工具（`web_search`、`web_fetch`、`get_current_time` 与 8 项 `browser_*`）通过 `thread/start` 和 `thread/resume` 的 `dynamicTools` 注册为**原生函数工具**，模型直接按工具名调用，不再出现 `mcp__codex_android` 前缀。Bridge 收到 `item/tool/call` 后在进程内执行并回填结果，工具结果不经过 HTTP 往返；截图以 `inputImage` 内联 data URL 返回。`runtime/local-tools.mjs` 仍保留 stdio MCP 入口与相同实现，作为可复用的备用形态，但启动参数不再注册 MCP 服务。
+App 自带的本地工具（`web_search`、`web_fetch`、`get_current_time` 与 8 项 `browser_*`）通过 `thread/start` 和 `thread/resume` 的 `dynamicTools` 注册为**原生函数工具**，模型直接按工具名调用，不再出现 `mcp__crabcodex` 前缀。Bridge 收到 `item/tool/call` 后在进程内执行并回填结果，工具结果不经过 HTTP 往返；截图以 `inputImage` 内联 data URL 返回。`runtime/local-tools.mjs` 仍保留 stdio MCP 入口与相同实现，作为可复用的备用形态，但启动参数不再注册 MCP 服务。
 
 | 能力 | 工具 | 条件 |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ URL 模式由用户点击后打开 HTTPS 外部浏览器，网页操作与“已
 ```powershell
 npm test
 npm run check
-docker run --rm --network none -v C:/code/codex-android:/work:ro -w /work codex-android-runtime:x86_64 node --test tests/provider-cli.integration.mjs tests/tools-cli.integration.mjs
+docker run --rm --network none -v C:/code/CrabCodex:/work:ro -w /work crabcodex-runtime:x86_64 node --test tests/provider-cli.integration.mjs tests/tools-cli.integration.mjs
 ./gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
 ```
 

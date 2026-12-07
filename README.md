@@ -1,6 +1,8 @@
-# codex-android
+# CrabCodex
 
 基于 Codex CLI 的手机版 Codex。Kotlin + Jetpack Compose 界面，通过 `codex app-server` 管理手机上的项目、任务、会话和审批。产品定位与范围见 [docs/product.md](docs/product.md)，运行方式见 [docs/architecture.md](docs/architecture.md)。
+
+项目原名 `codex-android`，现统一为 CrabCodex。代码标识符、运行时路径（`/opt/crabcodex`）、令牌文件（`.crabcodex-token`）与环境变量前缀（`CODEX_ANDROID_*` → `CRABCODEX_*`）已一并更名；`dist/` 下既有 APK 的文件名保持原样，历史验证记录因此仍引用旧名。Android 包名 `dev.codex.android`、共享偏好名称与 Keystore 别名保持不变，以保证升级覆盖安装和已保存的密钥继续可用。
 
 首版面向 Xiaomi 23127PN0CC（houji）、ARM64、Android 17。APK 内置 Linux 用户态、Codex CLI 0.173.0、Node 24.23.0、Git 和 Python，首次准备无需下载其它 App 或运行环境。模型请求与账户登录需要网络。
 
@@ -134,7 +136,7 @@ APK 输出：`app/build/outputs/apk/debug/app-debug.apk`。当前使用开发签
 ### 联网搜索优先级、原生工具与运行权限（同日第二轮）
 
 - 联网搜索改为有序回退链：列表顺序即优先级，可上下移动；每家独立开关，保存一家不影响其它家；单家 8 秒、整链 18 秒预算，全部失败才报错并附带每次失败原因。旧版「单一活动供应商」配置首次读取时自动迁移。Node 12 项搜索测试覆盖顺序回退、尝试记录、共享预算与脱敏。
-- 本地工具改用 `thread/start` / `thread/resume` 的 `dynamicTools` 注册为原生函数工具，模型直接调用 `web_search`、`web_fetch`、`get_current_time`、`browser_*`，不再出现 `mcp__codex_android` 前缀；Bridge 在进程内响应 `item/tool/call`，截图以内联 data URL 图片返回。CLI 托管搜索通过 `web_search="disabled"` 关闭以避免重名。真实 CLI 集成断言工具名与事件中均无 MCP 前缀。
+- 本地工具改用 `thread/start` / `thread/resume` 的 `dynamicTools` 注册为原生函数工具，模型直接调用 `web_search`、`web_fetch`、`get_current_time`、`browser_*`，不再出现 `mcp__crabcodex` 前缀；Bridge 在进程内响应 `item/tool/call`，截图以内联 data URL 图片返回。CLI 托管搜索通过 `web_search="disabled"` 关闭以避免重名。真实 CLI 集成断言工具名与事件中均无 MCP 前缀。
 - 新增「设置 → 运行权限」三档预设（每次询问 / 自动审查 / 完全访问），Bridge 在 `thread/start`、`thread/resume`、`turn/start`、`thread/settings/update` 上覆盖 `approvalPolicy`、`approvalsReviewer` 与沙箱，并接入 `item/permissions/requestApproval`。自动审查在第三方 Responses 供应商下由 CLI 决定是否可用，不可用时回退为询问；完全访问不再产生审批请求。
 - 验证：Node 42 项、`npm run check`、容器内真实 CLI 集成 3 项、App JVM 49 项通过；预览包在模拟器上 8 项通过（搜索列表/排序/迁移、运行权限页），浅色与深色截图已保存为 `docs/screenshots/search-provider-order.png`、`search-provider-order-dark.png`、`approval-mode.png`、`approval-mode-dark.png`，模拟器夜间设置已恢复。
 - 完整 ARM64 debug 构建通过，lint 0 errors / 35 warnings；核对 9 个运行时脚本与源码一致、dex 中不含预览 Activity。最终包覆盖 `dist/codex-android-0.6.22-arm64-debug.apk`，SHA-256 为 `dae06a17bea266a41ca12374c5bb009cb07aa8718109d945cb8880d786e81b0f`，已更新 `dist/SHA256SUMS.txt`。未连接真机，未使用真实供应商或用户密钥。

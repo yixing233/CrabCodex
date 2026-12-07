@@ -205,7 +205,7 @@ test('authenticated search broker supports live changes without exposing keys to
     return rm(home, { recursive: true, force: true });
   });
   const tokenFile = join(home, 'token'); await writeFile(tokenFile, token);
-  const environment = { CODEX_ANDROID_SEARCH_ENDPOINT: url, CODEX_ANDROID_SEARCH_TOKEN_FILE: tokenFile };
+  const environment = { CRABCODEX_SEARCH_ENDPOINT: url, CRABCODEX_SEARCH_TOKEN_FILE: tokenFile };
   const result = await callSearchTool({ query: 'x' }, environment);
   assert.equal(result.results[0].snippet, 'search-ok');
   const health = await (await request('/health')).json();
@@ -223,7 +223,7 @@ test('authenticated search broker supports live changes without exposing keys to
   await request('/search/config', { enabled: false, revision: 'disabled-again' });
   await assert.rejects(callSearchTool({ query: 'x' }, environment), /disabled/);
   await assert.rejects(callSearchTool({ query: 'x', apiKey }, environment), /Expected/);
-  await assert.rejects(callSearchTool({ query: 'x' }, { ...environment, CODEX_ANDROID_SEARCH_ENDPOINT: 'https://remote.example' }), /loopback/);
+  await assert.rejects(callSearchTool({ query: 'x' }, { ...environment, CRABCODEX_SEARCH_ENDPOINT: 'https://remote.example' }), /loopback/);
 });
 
 test('search broker bounds concurrent provider requests', async t => {

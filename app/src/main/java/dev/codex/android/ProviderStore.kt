@@ -15,6 +15,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 class ProviderStore(context: Context) {
     private val prefs = context.getSharedPreferences("provider", Context.MODE_PRIVATE)
+    // Keystore alias is persisted data: renaming it would orphan secrets encrypted by earlier releases.
     private val alias = "codex_android_provider_v1"
 
     init { synchronized(lock) { migrate() } }

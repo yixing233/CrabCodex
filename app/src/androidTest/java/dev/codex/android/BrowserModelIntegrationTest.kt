@@ -110,7 +110,7 @@ class BrowserModelIntegrationTest {
                     }
                 }
                 val process = withContext(Dispatchers.IO) {
-                    runtime.process(listOf("/usr/local/bin/node", "/opt/codex-android/bridge.mjs", "/root/.codex-android-token", "0", "--bootstrap-stdin"))
+                    runtime.process(listOf("/usr/local/bin/node", "/opt/crabcodex/bridge.mjs", "/root/.crabcodex-token", "0", "--bootstrap-stdin"))
                 }
                 val output = java.util.concurrent.LinkedBlockingQueue<String>()
                 val diagnostic = StringBuffer()

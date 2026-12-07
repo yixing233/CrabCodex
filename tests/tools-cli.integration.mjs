@@ -117,8 +117,8 @@ test('pinned CLI executes model-selected commands, plans, questions, MCP search/
   const bridge = await startBridge({ token, port: 0, cwd: home, pollMs: 100,
     searchConfig: { enabled: true, revision: 'cli-fixture', providers: [
       { provider: 'tavily', endpoint: `http://127.0.0.1:${server.address().port}/search-provider`, apiKey: 'search-cli-fixture-key', maxResults: 5 }] },
-    ...providerOptions(config, { ...process.env, CODEX_HOME: home, CODEX_ANDROID_BROWSER_ENDPOINT: `http://127.0.0.1:${server.address().port}`,
-      CODEX_ANDROID_BROWSER_TOKEN_FILE: browserTokenFile, CODEX_ANDROID_SEARCH_TOKEN_FILE: browserTokenFile }) });
+    ...providerOptions(config, { ...process.env, CODEX_HOME: home, CRABCODEX_BROWSER_ENDPOINT: `http://127.0.0.1:${server.address().port}`,
+      CRABCODEX_BROWSER_TOKEN_FILE: browserTokenFile, CRABCODEX_SEARCH_TOKEN_FILE: browserTokenFile }) });
   t.after(() => bridge.close());
   const request = async (path, body) => {
     const response = await fetch(`http://127.0.0.1:${bridge.port}${path}`, { method: body ? 'POST' : 'GET',
@@ -178,6 +178,6 @@ test('pinned CLI executes model-selected commands, plans, questions, MCP search/
   assert.ok(messages.some(message => message.method === 'item/completed' && message.params.item.type === 'dynamicToolCall'));
   assert.ok(messages.some(message => message.method === 'item/completed' && message.params.item.type === 'fileChange'));
   // Native tools must never arrive with an MCP server prefix.
-  assert.ok(!observed.some(entry => String(entry.namespace ?? '').includes('codex_android')));
-  assert.ok(!JSON.stringify(messages).includes('mcp__codex_android'));
+  assert.ok(!observed.some(entry => String(entry.namespace ?? '').includes('crabcodex')));
+  assert.ok(!JSON.stringify(messages).includes('mcp__crabcodex'));
 });

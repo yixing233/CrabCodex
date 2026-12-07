@@ -1,6 +1,6 @@
 # 组件设计
 
-界面参考 [Luma](https://github.com/modao7067/luma) 的原生 Compose 组件设计：连续圆角轮廓、低饱和表面层次、胶囊控件和清晰的文字层级。保留 codex-android 的紧凑密度与导航、供应商、模型、搜索和执行流程。
+界面参考 [Luma](https://github.com/modao7067/luma) 的原生 Compose 组件设计：连续圆角轮廓、低饱和表面层次、胶囊控件和清晰的文字层级。保留 CrabCodex 的紧凑密度与导航、供应商、模型、搜索和执行流程。
 
 ## 共享组件
 

@@ -145,7 +145,7 @@ test('applies the saved permission preset and native tools to thread and turn RP
   assert.equal(start.approvalsReviewer, 'auto_review');
   assert.equal(start.sandbox, 'danger-full-access');
   assert.ok(start.dynamicTools.some(tool => tool.type === 'function' && tool.name === 'web_search' && tool.inputSchema.required.includes('query')));
-  assert.ok(start.dynamicTools.every(tool => !tool.name.includes('codex_android') && tool.type === 'function'));
+  assert.ok(start.dynamicTools.every(tool => !tool.name.includes('crabcodex') && tool.type === 'function'));
   const turn = (await rpc('turn/start', { threadId: 'thread-1' })).body.result.params;
   assert.equal(turn.approvalPolicy, 'on-request');
   assert.equal(turn.approvalsReviewer, 'auto_review');
@@ -180,7 +180,7 @@ test('serves native dynamic tool calls in-process without queueing approvals', a
   assert.equal(JSON.parse(result.contentItems[0].text).timezone, 'UTC');
   assert.equal((await request('/pending')).body.requests.length, 0);
   const unknown = (await request('/health')).body.cursor;
-  await rpc('fixture/tool', { tool: 'codex_android__web_search', arguments: { query: 'x' } });
+  await rpc('fixture/tool', { tool: 'crabcodex__web_search', arguments: { query: 'x' } });
   const rejected = await answerAfter(request, unknown, 'tool-1');
   assert.equal(rejected.success, false);
   assert.match(rejected.contentItems[0].text, /Unknown local tool/);
@@ -197,8 +197,8 @@ test('returns browser screenshots to the model as inline images', async t => {
   const tokenFile = join(home, 'token');
   await writeFile(tokenFile, token);
   const { request, rpc } = await fixture(t, { env: { ...process.env,
-    CODEX_ANDROID_BROWSER_ENDPOINT: `http://127.0.0.1:${browser.address().port}`,
-    CODEX_ANDROID_BROWSER_TOKEN_FILE: tokenFile } });
+    CRABCODEX_BROWSER_ENDPOINT: `http://127.0.0.1:${browser.address().port}`,
+    CRABCODEX_BROWSER_TOKEN_FILE: tokenFile } });
   const before = (await request('/health')).body.cursor;
   await rpc('fixture/tool', { tool: 'browser_screenshot', arguments: {} });
   const result = await answerAfter(request, before, 'tool-1');

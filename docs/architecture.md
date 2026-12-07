@@ -1,4 +1,4 @@
-# codex-android 架构
+# CrabCodex 架构
 
 产品定位见 [product.md](product.md)：在 Android 手机上提供基于 Codex CLI 的图形化开发体验。
 
@@ -72,7 +72,7 @@ UI 从 `thread/list`、`thread/resume` 及必要的 `thread/turns/list` 恢复�
 
 ## 终端执行
 
-`RuntimeService.START_TERMINAL` 接收终端 ID，在前台服务中启动 `TerminalRuntime` 中对应的 `TerminalSession`，通过 `EmbeddedRuntime.process` 在相同 PRoot 环境运行 `/usr/bin/python3 -u /opt/codex-android/terminal.py <cwd>`。首次启动使用当前会话目录，空目录使用 `/root`；共享路径在启动前经 `SharedDirectoryStore` 验证。工具卡片复用已有终端，侧栏「+」创建独立终端；每个标签保留自己的 Shell、模拟器、输入队列和进程，显示其启动目录，后续 `cd` 由 Bash 提示符呈现。
+`RuntimeService.START_TERMINAL` 接收终端 ID，在前台服务中启动 `TerminalRuntime` 中对应的 `TerminalSession`，通过 `EmbeddedRuntime.process` 在相同 PRoot 环境运行 `/usr/bin/python3 -u /opt/crabcodex/terminal.py <cwd>`。首次启动使用当前会话目录，空目录使用 `/root`；共享路径在启动前经 `SharedDirectoryStore` 验证。工具卡片复用已有终端，侧栏「+」创建独立终端；每个标签保留自己的 Shell、模拟器、输入队列和进程，显示其启动目录，后续 `cd` 由 Bash 提示符呈现。
 
 Python 使用 `pty.fork` 建立控制终端并启动交互 Bash，stdin/stdout 使用逐行 JSON，传递输入、窗口大小、输出、错误和退出状态。首次提示符钩子发出随机就绪标记，Python 在识别并移除标记后才宣布 ready，避免 Bash 初始化终端模式时丢失提前输入。输入经顺序队列发送，PTY 大小随可见区域调整，Ctrl+C 与 Ctrl+D 通过终端控制字节传递。输出流增量解码 UTF-8，Shell 使用 `TERM=xterm-256color` 和 `COLORTERM=truecolor`。
 

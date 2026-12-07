@@ -273,7 +273,7 @@ export async function startBridge({ token, port = 43127, command = 'codex', args
       }
       if (!ready) { send(res, 503, { error: { message: 'Codex is not ready; check the embedded runtime' } }); return; }
       if (req.method === 'GET' && url.pathname === '/models') {
-        send(res, 200, await listProviderModels(customProvider, env.CODEX_ANDROID_API_KEY)); return;
+        send(res, 200, await listProviderModels(customProvider, env.CRABCODEX_API_KEY)); return;
       }
       if (req.method === 'POST' && url.pathname === '/rpc') {
         const data = await body(req);
@@ -323,11 +323,11 @@ export async function startBridge({ token, port = 43127, command = 'codex', args
   });
   try {
     if (customProvider?.models?.some(model => model.maxOutputTokens != null)) {
-      providerProxy = await startProviderProxy(customProvider, env.CODEX_ANDROID_API_KEY);
+      providerProxy = await startProviderProxy(customProvider, env.CRABCODEX_API_KEY);
       args = [...args];
       args.splice(args.indexOf('app-server'), 0, '-c', `model_providers.${customProvider.id}.base_url=${JSON.stringify(providerProxy.baseUrl)}`);
     }
-    child = spawn(command, args, { cwd, env: { ...env, CODEX_ANDROID_SEARCH_ENDPOINT: `http://127.0.0.1:${server.address().port}` },
+    child = spawn(command, args, { cwd, env: { ...env, CRABCODEX_SEARCH_ENDPOINT: `http://127.0.0.1:${server.address().port}` },
       stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     child.on('error', error => offline(`Embedded Codex failed to start (${error.code ?? 'unknown error'})`));
     child.on('exit', (code, signal) => offline(`Codex exited (${code ?? signal})`));
@@ -374,7 +374,7 @@ export async function startBridge({ token, port = 43127, command = 'codex', args
       }
     });
     const info = await call('initialize', {
-      clientInfo: { name: 'codex_android', title: 'codex-android', version: '0.5.0' },
+      clientInfo: { name: 'crabcodex', title: 'CrabCodex', version: '0.5.0' },
       capabilities: { experimentalApi: true, requiredHumanApproval: true },
     });
     write({ method: 'initialized', params: {} });
@@ -408,10 +408,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       }
     } catch { console.error('Provider startup failed; save API settings again'); process.exit(1); }
   }
-  const bridge = await startBridge({ ...options, env: { ...(options.env ?? process.env), CODEX_ANDROID_SEARCH_TOKEN_FILE: tokenFile },
+  const bridge = await startBridge({ ...options, env: { ...(options.env ?? process.env), CRABCODEX_SEARCH_TOKEN_FILE: tokenFile },
     token: readFileSync(tokenFile, 'utf8').trim(), port: Number(process.argv[3] ?? 43127),
     onClose: () => process.exit(0) });
-  console.log(`codex-android runtime listening on 127.0.0.1:${bridge.port}`);
+  console.log(`CrabCodex runtime listening on 127.0.0.1:${bridge.port}`);
   let stopping = false;
   const stop = async () => { if (stopping) return; stopping = true; await bridge.close(); process.exit(0); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);

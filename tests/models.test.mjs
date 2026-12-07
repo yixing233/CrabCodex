@@ -22,7 +22,7 @@ test('authenticated bridge lists models from only the configured gateway with it
   });
   const bridge = await startBridge({ token: 'aa'.repeat(32), port: 0, command: process.execPath,
     args: [fileURLToPath(new URL('./fake-codex.mjs', import.meta.url))],
-    customProvider: { baseUrl: url + '/v1/' }, env: { ...process.env, CODEX_ANDROID_API_KEY: 'fixture-key' } });
+    customProvider: { baseUrl: url + '/v1/' }, env: { ...process.env, CRABCODEX_API_KEY: 'fixture-key' } });
   t.after(() => bridge.close());
   const localUrl = `http://127.0.0.1:${bridge.port}/models`;
   assert.equal((await fetch(localUrl)).status, 401);

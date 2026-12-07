@@ -304,7 +304,7 @@ private fun AppDrawer(s: CodexState, vm: CodexViewModel, onOpenSettings: () -> U
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.statusBarsPadding().fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("Codex", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text("CrabCodex", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                     LucideIcon(R.drawable.lucide_search, if (searching) "关闭搜索" else "搜索项目或会话", size = 20.dp)
@@ -499,7 +499,7 @@ internal fun Workspace(s: CodexState, vm: CodexViewModel, onSetup: () -> Unit, o
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (s.items.isEmpty()) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AppLayout.gutter), verticalArrangement = Arrangement.Center) {
-                    Text(when { s.connecting -> "正在准备 Codex"; !s.onboarded -> "在手机上，\n继续用 Codex。"; else -> "今天想做些什么？" }, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp)
+                    Text(when { s.connecting -> "正在准备 Codex"; !s.onboarded -> "在手机上，\n继续用 CrabCodex。"; else -> "今天想做些什么？" }, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp)
                     if (s.connecting && !s.onboarded) {
                         Spacer(Modifier.height(8.dp))
                         Text(s.status, style = MaterialTheme.typography.bodyMedium)
@@ -782,7 +782,7 @@ private fun RuntimeSettingsPage(s: CodexState, vm: CodexViewModel, onBack: () ->
 private fun AboutSettingsPage(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         PageHeader("关于", onBack = onBack)
-        SettingsGroup { SettingsInfoRow("版本", "codex-android ${BuildConfig.VERSION_NAME}") }
+        SettingsGroup { SettingsInfoRow("版本", "CrabCodex ${BuildConfig.VERSION_NAME}") }
     }
 }
 
@@ -939,7 +939,7 @@ internal fun LucideIcon(resource: Int, description: String? = null, size: Dp = 2
 }
 
 private fun copy(context: Context, text: String) {
-    (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("codex-android", text))
+    (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("CrabCodex", text))
 }
 private fun openUrl(context: Context, url: String, vm: CodexViewModel) {
     try {

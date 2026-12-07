@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import assert from 'node:assert/strict';
 import { startBridge } from '../runtime/bridge.mjs';
-const temp = await mkdtemp(join(tmpdir(), 'codex-android-smoke-'));
+const temp = await mkdtemp(join(tmpdir(), 'CrabCodex-smoke-'));
 const token = 'cd'.repeat(32);
 let bridge;
 try {
@@ -30,6 +30,6 @@ try {
   await bridge?.close();
   // Only the freshly created temporary fixture is removed.
   await new Promise(resolve => setTimeout(resolve, 500));
-  if (!resolve(temp).startsWith(resolve(tmpdir()) + sep + 'codex-android-smoke-')) throw new Error('Unexpected fixture path');
+  if (!resolve(temp).startsWith(resolve(tmpdir()) + sep + 'CrabCodex-smoke-')) throw new Error('Unexpected fixture path');
   await rm(temp, { recursive: true, force: true, maxRetries: 3, retryDelay: 300 });
 }

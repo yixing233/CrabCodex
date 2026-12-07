@@ -25,7 +25,7 @@ class TerminalRuntimeTest {
         val cwd = "/root/${directory.name}"
         var process: Process? = null
         fun start() = session.start(EmbeddedRuntime.HOME) { initial ->
-            runtime.process(listOf("/usr/bin/python3", "-u", "/opt/codex-android/terminal.py", initial)).also { process = it }
+            runtime.process(listOf("/usr/bin/python3", "-u", "/opt/crabcodex/terminal.py", initial)).also { process = it }
         }
         suspend fun await(label: String = "shell output", predicate: (TerminalState) -> Boolean) {
             try {

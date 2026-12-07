@@ -133,10 +133,10 @@ class EmbeddedRuntime(private val context: Context) {
     private fun prepareFiles() {
         home.mkdirs(); temporary.mkdirs()
         File(home, "projects").mkdirs()
-        File(home, ".codex-android-token").apply { writeText(token); Os.chmod(path, 0x180) }
-        File(rootfs, "opt/codex-android").mkdirs()
+        File(home, ".crabcodex-token").apply { writeText(token); Os.chmod(path, 0x180) }
+        File(rootfs, "opt/crabcodex").mkdirs()
         for (name in listOf("bridge.mjs", "provider.mjs", "provider-proxy.mjs", "models.mjs", "tool-options.mjs", "local-tools.mjs", "search.mjs", "search-tool.mjs", "browser.mjs", "terminal.py")) {
-            val destination = File(rootfs, "opt/codex-android/$name")
+            val destination = File(rootfs, "opt/crabcodex/$name")
             val bytes = context.assets.open(name).use { it.readBytes() }
             if (destination.isFile && destination.readBytes().contentEquals(bytes)) continue
             val staged = File.createTempFile("runtime-", ".tmp", destination.parentFile)
@@ -171,8 +171,8 @@ class EmbeddedRuntime(private val context: Context) {
     fun bridge(): Process {
         val bootstrap = ProviderStore(context).bootstrap().put("search", SearchStore(context).bootstrap())
             .put("approvalMode", ApprovalMode.fromId(get("approvalMode")).id).toString()
-        val process = process(listOf("/usr/local/bin/node", "/opt/codex-android/bridge.mjs",
-            "/root/.codex-android-token", "43127", "--bootstrap-stdin"))
+        val process = process(listOf("/usr/local/bin/node", "/opt/crabcodex/bridge.mjs",
+            "/root/.crabcodex-token", "43127", "--bootstrap-stdin"))
         try { process.outputStream.bufferedWriter().use { it.write(bootstrap); it.newLine() } }
         catch (e: Exception) { process.destroy(); throw e }
         return process

@@ -29,8 +29,8 @@ originator: Codex Desktop
 
 - `ProviderConfig` 校验 URL、模型、名称和密钥保留规则。新配置有稳定的 profileId；CLI provider ID 由该配置的 historyScope 和 Base URL 的 SHA-256 前 96 位派生。相同地址的不同配置隔离历史与模型偏好，改名或改模型保持 ID，更换地址隔离会话列表。旧版配置迁移时保留空 historyScope，沿用原有地址 ID，保留已有历史与模型偏好。
 - `ProviderStore` 用 Android Keystore AES-GCM 加密每项 API key；密文与公开设置写入应用私有 preferences 的配置列表，和 active / revision 一起原子提交。迁移直接复制旧密文，保留当前状态与 revision。备份与设备迁移排除应用数据。UI state 仅含公开配置和 hasKey，输入框不使用保存实例状态。
-- Android 启动 PRoot/Node 后，将配置写入私有 stdin 管道，随即关闭写端。Bridge 将密钥传入 Codex 子进程的 `CODEX_ANDROID_API_KEY` 环境变量，公开设置通过 `-c` 覆盖；密钥不进入命令行、明文配置文件或应用诊断日志。CLI 和本机执行任务仍处于同一应用 UID 内，这不是凭据与执行代码之间的新安全边界。
-- Provider 定义设置 `wire_api="responses"`、`requires_openai_auth=false`、`supports_websockets=false` 和 `env_key="CODEX_ANDROID_API_KEY"`。官方模式显式选 `openai`；第三方配置不覆盖 `auth.json` 或用户 `config.toml`。当任一模型配置最大输出时，Bridge 启动仅监听 loopback 的鉴权流式代理，并将本进程的 CLI Base URL 指向代理；保存的原始地址继续用于上游请求与模型目录。代理按模型 ID 注入 Responses `max_output_tokens`，不改动工具或消息，不跟随重定向，连接关闭时取消上游请求；桥接退出同时关闭代理。请求体上限 32 MiB，响应逐块转发。
+- Android 启动 PRoot/Node 后，将配置写入私有 stdin 管道，随即关闭写端。Bridge 将密钥传入 Codex 子进程的 `CRABCODEX_API_KEY` 环境变量，公开设置通过 `-c` 覆盖；密钥不进入命令行、明文配置文件或应用诊断日志。CLI 和本机执行任务仍处于同一应用 UID 内，这不是凭据与执行代码之间的新安全边界。
+- Provider 定义设置 `wire_api="responses"`、`requires_openai_auth=false`、`supports_websockets=false` 和 `env_key="CRABCODEX_API_KEY"`。官方模式显式选 `openai`；第三方配置不覆盖 `auth.json` 或用户 `config.toml`。当任一模型配置最大输出时，Bridge 启动仅监听 loopback 的鉴权流式代理，并将本进程的 CLI Base URL 指向代理；保存的原始地址继续用于上游请求与模型目录。代理按模型 ID 注入 Responses `max_output_tokens`，不改动工具或消息，不跟随重定向，连接关闭时取消上游请求；桥接退出同时关闭代理。请求体上限 32 MiB，响应逐块转发。
 - `ProviderModelCatalog` 通过 Android HTTP client 获取编辑表单的模型列表，每次请求 15 秒超时，路径适配最多两次请求；响应上限 2 MiB、最多 2000 个有效模型 ID，不跟随重定向，错误提示不包含响应正文或请求凭据。`ProviderStore.catalogKey` 按编辑的 profileId 读取密钥且不写入 active / revision。网络配置允许用户填写的 HTTP(S) Base URL，与既有 bridge 支持的协议一致。
 - 保存或切换供应商生成独立 revision，bridge `/health` 返回启动时 revision。重连检测版本差异并重启，防止设置已保存但旧进程仍在使用先前密钥或地址。聊天中的刷新不改可用列表与凭据 revision，也不重启 CLI；同供应商手填 ID 会加入该配置的可用列表。
 - `models` 数组保存模型 ID、名称、上下文窗口、最大输出、思考等级、输入模态及手动配置标记。旧记录没有数组时保留原 `model` 作为一项；内部 `model` 仅作为 CLI 启动默认值。保存列表优先保留当前模型，已移除时使用列表第一项。模型与供应商 ID、历史目录相互独立。启动 stdin 仅附带运行时需要的模型 ID / 窗口 / 输出限制，整体长度上限为 2 MiB；密钥处理规则不变。
@@ -41,7 +41,7 @@ originator: Codex Desktop
 单元测试覆盖 URL/模型校验、地址更改时拒绝沿用密钥、CLI 参数不含密钥及官方模式清理第三方环境。模拟器覆盖真实 Keystore 保存/读取/清除和 Compose 表单交互。完整流式路由与启动 stdin 在固定 Codex 0.173.0 x86_64 运行时镜像内通过：
 
 ```powershell
-docker run --rm --network none -v C:/code/codex-android:/work:ro -w /work codex-android-runtime:x86_64 node --test tests/provider-cli.integration.mjs
+docker run --rm --network none -v C:/code/CrabCodex:/work:ro -w /work crabcodex-runtime:x86_64 node --test tests/provider-cli.integration.mjs
 ```
 
 此测试只访问容器内的模拟 Responses 服务，核对 URL、Bearer key、模型 ID、流式回复和官方 auth.json 保留。它不等同于 Android/PRoot 真机执行或真实服务商兼容性验证。0.6.0 模拟器已验证多配置管理、迁移、密钥隔离与偏好保存。0.6.14 使用独立预览包及本地 HTTP fixture 验证目录勾选添加、跨供应商模型选择、密钥与偏好隔离；本轮未发送真实模型请求。

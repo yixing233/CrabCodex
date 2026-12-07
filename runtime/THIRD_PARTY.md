@@ -1,6 +1,6 @@
 # Bundled components
 
-codex-android is an independently developed client. Third-party names identify the components it uses.
+CrabCodex is an independently developed client. Third-party names identify the components it uses.
 
 | Component | Version/source | License information |
 | --- | --- | --- |

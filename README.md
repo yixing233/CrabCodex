@@ -2,8 +2,6 @@
 
 基于 Codex CLI 的手机版 Codex。Kotlin + Jetpack Compose 界面，通过 `codex app-server` 管理手机上的项目、任务、会话和审批。产品定位与范围见 [docs/product.md](docs/product.md)，运行方式见 [docs/architecture.md](docs/architecture.md)。
 
-项目原名 `codex-android`，现统一为 CrabCodex。代码标识符、运行时路径（`/opt/crabcodex`）、令牌文件（`.crabcodex-token`）与环境变量前缀（`CODEX_ANDROID_*` → `CRABCODEX_*`）已一并更名；`dist/` 下既有 APK 的文件名保持原样，历史验证记录因此仍引用旧名。Android 包名 `dev.codex.android`、共享偏好名称与 Keystore 别名保持不变，以保证升级覆盖安装和已保存的密钥继续可用。
-
 首版面向 Xiaomi 23127PN0CC（houji）、ARM64、Android 17。APK 内置 Linux 用户态、Codex CLI 0.173.0、Node 24.23.0、Git 和 Python，首次准备无需下载其它 App 或运行环境。模型请求与账户登录需要网络。
 
 ## 使用

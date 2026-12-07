@@ -1,0 +1,13 @@
+.gradle/
+.kotlin/
+.local/
+**/build/
+local.properties
+*.iml
+.idea/
+*.jks
+*.keystore
+dist/
+app/src/main/assets/embedded/*.bundle
+app/src/main/jniLibs/
+

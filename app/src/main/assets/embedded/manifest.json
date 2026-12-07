@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "architectures": {
+    "arm64-v8a": {
+      "asset": "rootfs-arm64-v8a.bundle",
+      "sha256": "33385f55094d68f2f239263e421f94a5f9bc96fc52bd180426ba0c3281ef5153",
+      "bytes": 280122171,
+      "unpackedBytes": 741852160,
+      "codex": "0.173.0",
+      "native": {
+        "libandroid-shmem.so": "84475798e07c8174dbbfaec70a827fdb02f19ffa69a589380c13e7507fd0e731",
+        "libproot-loader.so": "1da54355333cca3fb6ee10e3b82a24df24fb230c99241ce83809bf9e240609b5",
+        "libproot.so": "68e93c171e7c4e00ce1083ec7b6bf6b8c3a28c6c59cd17a06b625062913be527",
+        "libtalloc.so": "160d39bc0d7ed946f22310d1d6f20addda21b02b0972dffe929fe49951543941"
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+Terminal emulator and view components from termux/termux-app v0.118.3.
+Source: https://github.com/termux/termux-app/tree/5b657c6adf4304e5198951ce815fe0205dcac29c
+Upstream LICENSE.md identifies terminal-emulator and terminal-view as the
+Apache License 2.0 exception derived from Jack Palevich's Android Terminal Emulator.
+License: termux-terminal-Apache-2.0.txt
+
+Local changes: external JSON/PTY session adapter replaces upstream native
+TerminalSession; enforce a valid text input class for Android IME composition;
+expose resize suspension to commit terminal size after IME animation layout settles.
+Vendored source provenance and checksums are in third_party/termux/upstream.json.

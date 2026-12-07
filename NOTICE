@@ -1,0 +1,23 @@
+CrabCodex
+Copyright 2026 yixing233
+
+本仓库的自有代码（Android 客户端、runtime 桥接、terminal 模块与构建脚本）以
+Apache License 2.0 授权，许可全文见 LICENSE。
+
+随 APK 分发的第三方组件保留各自许可；来源、版本、native 包装修改与许可文本见
+runtime/THIRD_PARTY.md 与 runtime/licenses/：
+
+  OpenAI Codex CLI (rust-v0.173.0)      Apache License 2.0
+  Node.js (v24.23.0)                     MIT and third-party terms
+  Termux PRoot (v5.1.107.104)            GPL-2.0
+  libtalloc (2.5.0)                      GPL-3.0
+  Termux libandroid-shmem (0.7)          Apache-2.0 notice
+  Termux terminal emulator/view          Apache-2.0 with exception
+  Lucide icons (lucide-static 1.88.0)    ISC / applicable MIT notices
+  Compose Markdown renderer (v0.41.0)    Apache License 2.0
+  Highlights (1.1.0)                     Apache License 2.0
+  Alpine Linux packages (3.24.4)         per-package licenses and origins
+
+Codex CLI 官方包内的附加声明随内置运行环境一并保留。
+
+CrabCodex 是独立开发的客户端，与 OpenAI 无关联。

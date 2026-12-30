@@ -29,7 +29,7 @@ class TerminalFocusTest {
                 compose.onNodeWithTag("tools-terminal-card").performClick()
                 compose.onNodeWithTag("terminal-screen").assertIsDisplayed()
                 suspend fun awaitOutput(value: String) = withTimeout(10000) {
-                    while (!session.state.value.output.contains(value)) delay(25)
+                    while (!session.captureOutput().contains(value)) delay(25)
                 }
                 withTimeout(20000) { while (!session.state.value.running) delay(25) }
                 session.writeInput("printf 'focus-%s\\n' 'one' 'two' 'three'\r")

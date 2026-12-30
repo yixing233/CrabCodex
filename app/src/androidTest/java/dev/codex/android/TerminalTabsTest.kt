@@ -29,7 +29,7 @@ class TerminalTabsTest {
                     }
                 }
                 suspend fun awaitOutput(session: TerminalSession, value: String) = withTimeout(15000) {
-                    while (!session.state.value.output.contains(value)) delay(50)
+                    while (!session.captureOutput().contains(value)) delay(50)
                 }
 
                 compose.onNodeWithContentDescription("打开右侧栏").performClick()
@@ -46,8 +46,8 @@ class TerminalTabsTest {
                 awaitRunning(second.session)
                 second.session.writeInput("printf 'second-tab-%s\\n' 'ok'\r")
                 awaitOutput(second.session, "second-tab-ok")
-                assertFalse(first.session.state.value.output.contains("second-tab-ok"))
-                assertFalse(second.session.state.value.output.contains("first-tab-ok"))
+                assertFalse(first.session.captureOutput().contains("second-tab-ok"))
+                assertFalse(second.session.captureOutput().contains("first-tab-ok"))
 
                 compose.onNodeWithTag("workspace-terminal-tab-${first.id}").performClick().assertIsSelected()
                 compose.onNodeWithTag("terminal-page").assertIsSelected()
@@ -61,7 +61,7 @@ class TerminalTabsTest {
                 compose.onNodeWithContentDescription("关闭终端标签").performClick()
                 assertTrue(TerminalRuntime.tabs.value.none { it.id == second.id })
                 assertTrue(first.session.state.value.running)
-                assertTrue(first.session.state.value.output.contains("first-tab-ok"))
+                assertTrue(first.session.captureOutput().contains("first-tab-ok"))
             } finally {
                 TerminalRuntime.tabs.value.forEach { TerminalRuntime.close(it.id) }
             }

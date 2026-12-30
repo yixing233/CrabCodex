@@ -1,5 +1,6 @@
 package dev.codex.android
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -17,11 +18,9 @@ internal data class TerminalState(
     val starting: Boolean = false,
     val running: Boolean = false,
     val cwd: String = "",
-    val output: String = "",
     val error: String? = null,
     val exitCode: Int? = null,
     val generation: Long = 0,
-    val frame: Long = 0,
 )
 
 internal data class TerminalTab(val id: String, val number: Int, val session: TerminalSession)
@@ -66,10 +65,16 @@ internal object TerminalRuntime {
     fun stopAll() = mutableTabs.value.forEach { it.session.stop() }
 }
 
-internal class TerminalSession(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)) {
+internal class TerminalSession(
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+) {
     private val lock = Any()
     private val mutable = MutableStateFlow(TerminalState())
     val state = mutable.asStateFlow()
+    private val screenListeners = LinkedHashSet<() -> Unit>()
+    @Volatile private var frames = 0L
+    val frameCount: Long get() = frames
     val emulation = com.termux.terminal.TerminalSession(object : com.termux.terminal.TerminalSession.Transport {
         override fun input(text: String) = writeInput(text)
         override fun resize(columns: Int, rows: Int) = this@TerminalSession.resize(columns, rows)
@@ -91,8 +96,14 @@ internal class TerminalSession(private val scope: CoroutineScope = CoroutineScop
             var running: Process? = null
             val outgoing = Channel<JSONObject>(Channel.UNLIMITED)
             try {
-                withContext(Dispatchers.Main.immediate) {
-                    synchronized(lock) { if (generation == revision) emulation.reset() }
+                withContext(mainDispatcher) {
+                    val listeners = synchronized(lock) {
+                        if (generation == revision) {
+                            emulation.reset()
+                            screenListeners.toList()
+                        } else emptyList()
+                    }
+                    listeners.forEach { it() }
                 }
                 running = launcher(cwd)
                 synchronized(lock) {
@@ -120,7 +131,7 @@ internal class TerminalSession(private val scope: CoroutineScope = CoroutineScop
                             while (true) {
                                 val count = reader.read(chunk)
                                 if (count < 0) break
-                                withContext(Dispatchers.Main.immediate) { append(revision, String(chunk, 0, count)) }
+                                withContext(mainDispatcher) { append(revision, String(chunk, 0, count)) }
                             }
                         }
                     } catch (_: IOException) { }
@@ -129,17 +140,28 @@ internal class TerminalSession(private val scope: CoroutineScope = CoroutineScop
                     while (true) {
                         val line = reader.readLine() ?: break
                         val event = JSONObject(line)
-                        withContext(Dispatchers.Main.immediate) { synchronized(lock) {
-                            if (generation == revision) when (event.optString("type")) {
-                                "ready" -> {
-                                    mutable.update { it.copy(starting = false, running = true, cwd = event.optString("cwd", cwd)) }
-                                    resize(columns, rows)
-                                }
-                                "output" -> append(revision, event.optString("data"))
-                                "exit" -> mutable.update { it.copy(starting = false, running = false, exitCode = event.optInt("code")) }
-                                "error" -> mutable.update { it.copy(starting = false, running = false, error = event.optString("message")) }
+                        withContext(mainDispatcher) {
+                            val listeners = synchronized(lock) {
+                                if (generation == revision) when (event.optString("type")) {
+                                    "ready" -> {
+                                        mutable.update { it.copy(starting = false, running = true, cwd = event.optString("cwd", cwd)) }
+                                        resize(columns, rows)
+                                        emptyList()
+                                    }
+                                    "output" -> appendLocked(revision, event.optString("data"))
+                                    "exit" -> {
+                                        mutable.update { it.copy(starting = false, running = false, exitCode = event.optInt("code")) }
+                                        emptyList()
+                                    }
+                                    "error" -> {
+                                        mutable.update { it.copy(starting = false, running = false, error = event.optString("message")) }
+                                        emptyList()
+                                    }
+                                    else -> emptyList()
+                                } else emptyList()
                             }
-                        } }
+                            listeners.forEach { it() }
+                        }
                     }
                 }
                 val code = active.waitFor()
@@ -162,15 +184,29 @@ internal class TerminalSession(private val scope: CoroutineScope = CoroutineScop
         }
     }
 
-    private fun append(revision: Long, text: String) = synchronized(lock) {
-        if (generation == revision) {
-            emulation.append(text)
-            val emulator = emulation.emulator
-            val screen = emulator.screen
-            // State contains only a diagnostic text snapshot; the view renders the full emulator.
-            val snapshot = screen.getSelectedText(0, -minOf(256, screen.activeTranscriptRows), emulator.mColumns, emulator.mRows).trimEnd()
-            mutable.update { it.copy(output = snapshot.takeLast(128 * 1024), frame = it.frame + 1) }
-        }
+    fun addScreenListener(listener: () -> Unit): () -> Unit {
+        synchronized(lock) { screenListeners.add(listener) }
+        return { synchronized(lock) { screenListeners.remove(listener) } }
+    }
+
+    fun captureOutput(): String = synchronized(lock) {
+        val emulator = emulation.emulator
+        val screen = emulator.screen
+        screen.getSelectedText(0, -minOf(256, screen.activeTranscriptRows), emulator.mColumns, emulator.mRows)
+            .trimEnd()
+            .takeLast(128 * 1024)
+    }
+
+    private fun append(revision: Long, text: String) {
+        val listeners = synchronized(lock) { appendLocked(revision, text) }
+        listeners.forEach { it() }
+    }
+
+    private fun appendLocked(revision: Long, text: String): List<() -> Unit> {
+        if (generation != revision) return emptyList()
+        emulation.append(text)
+        frames += 1
+        return screenListeners.toList()
     }
 
     fun interrupt() = writeInput("\u0003")

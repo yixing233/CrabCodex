@@ -13,8 +13,33 @@ import termios
 import time
 
 
+MAX_OUTPUT_BATCH_BYTES = 65536
+
+
 def emit(kind, **fields):
     print(json.dumps(dict(type=kind, **fields), ensure_ascii=True), flush=True)
+
+
+def drain_nonblocking(descriptor, limit=MAX_OUTPUT_BATCH_BYTES):
+    batch = bytearray()
+    eof = False
+    while len(batch) < limit:
+        try:
+            chunk = os.read(descriptor, limit - len(batch))
+        except BlockingIOError:
+            break
+        except OSError as error:
+            if error.errno in (errno.EAGAIN, errno.EWOULDBLOCK):
+                break
+            if error.errno == errno.EIO:
+                eof = True
+                break
+            raise
+        if not chunk:
+            eof = True
+            break
+        batch.extend(chunk)
+    return bytes(batch), eof
 
 
 def resize(descriptor, columns, rows):
@@ -100,15 +125,10 @@ def run():
                     pending.clear()
                     master_open = False
             if master in readable:
-                try:
-                    chunk = os.read(master, 4096)
-                    if chunk:
-                        output(chunk)
-                    else:
-                        master_open = False
-                except OSError as error:
-                    if error.errno != errno.EIO:
-                        raise
+                batch, eof = drain_nonblocking(master)
+                if batch:
+                    output(batch)
+                if eof:
                     master_open = False
             if sys.stdin.fileno() in readable:
                 chunk = os.read(sys.stdin.fileno(), 65536)

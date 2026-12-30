@@ -43,7 +43,7 @@ internal fun TerminalPanel(session: TerminalSession, onStart: () -> Unit) {
     val active = LocalNavigationActive.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var menu by remember { mutableStateOf(false) }
-    val rendered = remember { longArrayOf(-1, -1, -1) }
+    val rendered = remember { longArrayOf(-1, -1) }
 
     fun key(code: Int) {
         view?.let { terminal ->
@@ -63,6 +63,22 @@ internal fun TerminalPanel(session: TerminalSession, onStart: () -> Unit) {
             terminal?.setTerminalCursorBlinkerState(false, true)
             terminal?.stopTextSelectionMode()
             terminal?.clearFocus()
+        }
+    }
+    DisposableEffect(session, view) {
+        val terminal = view ?: return@DisposableEffect onDispose { }
+        val coalescer = TerminalScreenRedrawCoalescer(
+            schedule = terminal::postOnAnimation,
+            cancel = terminal::removeCallbacks,
+            onRedraw = {
+                terminal.setBackgroundColor(session.emulation.emulator.mColors.mCurrentColors[TextStyle.COLOR_INDEX_BACKGROUND])
+                terminal.onScreenUpdated()
+            },
+        )
+        val removeListener = session.addScreenListener(coalescer::requestRedraw)
+        onDispose {
+            removeListener()
+            coalescer.cancelPending()
         }
     }
     DisposableEffect(view) {
@@ -165,15 +181,13 @@ internal fun TerminalPanel(session: TerminalSession, onStart: () -> Unit) {
             modifier = Modifier.weight(1f).fillMaxWidth().testTag("terminal-screen"),
             update = { terminal ->
                 terminal.setBackgroundColor(session.emulation.emulator.mColors.mCurrentColors[TextStyle.COLOR_INDEX_BACKGROUND])
-                // A frame includes cursor, color and mode updates, even with unchanged text.
-                if (rendered[2] != pixels.toLong()) {
+                if (rendered[1] != pixels.toLong()) {
                     terminal.setTextSize(pixels)
-                    rendered[2] = pixels.toLong()
+                    rendered[1] = pixels.toLong()
                 }
-                if (rendered[0] != state.frame || rendered[1] != state.generation) {
+                if (rendered[0] != state.generation) {
                     terminal.onScreenUpdated()
-                    rendered[0] = state.frame
-                    rendered[1] = state.generation
+                    rendered[0] = state.generation
                 }
             },
             onRelease = { terminal ->
@@ -208,7 +222,8 @@ private data class TerminalKey(val label: String, val onClick: () -> Unit, val s
 private fun TerminalKeyBar(keys: List<TerminalKey>, enabled: Boolean) {
     val density = LocalDensity.current
     val style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, lineHeight = 18.sp)
-    val measured = rememberTextMeasurer().measure("Ctrl+C", style = style)
+    val textMeasurer = rememberTextMeasurer()
+    val measured = remember(style, density) { textMeasurer.measure("Ctrl+C", style = style) }
     val minimumWidth = maxOf(48.dp, with(density) { measured.size.width.toDp() } + 4.dp)
     val height = maxOf(40.dp, with(density) { style.lineHeight.toDp() } + 8.dp)
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides height) {
@@ -242,6 +257,30 @@ private fun TerminalKeyBar(keys: List<TerminalKey>, enabled: Boolean) {
 private fun showKeyboard(view: TerminalView) {
     view.requestFocus()
     (view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(view, 0)
+}
+
+internal class TerminalScreenRedrawCoalescer(
+    private val schedule: (Runnable) -> Unit,
+    private val cancel: (Runnable) -> Unit,
+    private val onRedraw: () -> Unit,
+) {
+    private var scheduled = false
+    private val redraw = Runnable {
+        scheduled = false
+        onRedraw()
+    }
+
+    fun requestRedraw() {
+        if (scheduled) return
+        scheduled = true
+        schedule(redraw)
+    }
+
+    fun cancelPending() {
+        if (!scheduled) return
+        scheduled = false
+        cancel(redraw)
+    }
 }
 
 private class TerminalModifiers {

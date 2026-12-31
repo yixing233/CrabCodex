@@ -78,7 +78,7 @@ internal class TerminalSession(
     val emulation = com.termux.terminal.TerminalSession(object : com.termux.terminal.TerminalSession.Transport {
         override fun input(text: String) = writeInput(text)
         override fun resize(columns: Int, rows: Int) = this@TerminalSession.resize(columns, rows)
-    })
+    }, lock)
     private var generation = 0L
     private var process: Process? = null
     private var input: Channel<JSONObject>? = null

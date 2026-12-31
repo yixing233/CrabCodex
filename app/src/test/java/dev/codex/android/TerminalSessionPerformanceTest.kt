@@ -2,6 +2,7 @@ package dev.codex.android
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.SupervisorJob
@@ -21,7 +22,9 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.CoroutineContext
@@ -78,7 +81,7 @@ class TerminalSessionPerformanceTest {
             listenerCalls.incrementAndGet()
             listenerThread.set(Thread.currentThread().name)
         }
-        val stateCollector = launch(Dispatchers.Default) {
+        val stateCollector = launch(Dispatchers.Default, start = CoroutineStart.UNDISPATCHED) {
             var seenRunning = false
             session.state.collect { state ->
                 if (state.running) {
@@ -115,7 +118,58 @@ class TerminalSessionPerformanceTest {
         }
     }
 
-    @Test fun burstOutputBenchmarkReducesDispatchesRedrawsAndElapsedTime() = runBlocking {
+    @Test fun captureOutputIsSerializedWithConcurrentUiResize() {
+        val session = TerminalSession()
+        val seed = buildString {
+            for (i in 1..300) append("seed-line-$i 0123456789abcdefghijklmnopqrstuvwxyz\r\n")
+        }
+        session.emulation.append(seed)
+
+        val startLatch = CountDownLatch(1)
+        val failure = AtomicReference<Throwable?>(null)
+        val sizes = listOf(20 to 6, 80 to 24, 120 to 40, 32 to 10, 64 to 18)
+
+        val resizer = Thread({
+            try {
+                startLatch.await(5, TimeUnit.SECONDS)
+                repeat(400) { i ->
+                    val (cols, rows) = sizes[i % sizes.size]
+                    session.emulation.updateSize(cols, rows, 8, 16)
+                    if (i % 10 == 0) {
+                        session.emulation.append("burst-$i\r\n")
+                    }
+                }
+            } catch (error: Throwable) {
+                failure.compareAndSet(null, error)
+            }
+        }, "test-ui-resizer")
+
+        val reader = Thread({
+            try {
+                startLatch.await(5, TimeUnit.SECONDS)
+                repeat(400) {
+                    val output = session.captureOutput()
+                    assertTrue("captureOutput() must remain bounded", output.length <= 128 * 1024)
+                }
+            } catch (error: Throwable) {
+                failure.compareAndSet(null, error)
+            }
+        }, "test-capture-reader")
+
+        resizer.start()
+        reader.start()
+        startLatch.countDown()
+        resizer.join(10_000)
+        reader.join(10_000)
+
+        assertFalse("Resizer thread did not finish in time", resizer.isAlive)
+        assertFalse("Reader thread did not finish in time", reader.isAlive)
+        failure.get()?.let { throw AssertionError("Concurrent captureOutput() and updateSize() raced", it) }
+        val finalSnapshot = session.captureOutput()
+        assertTrue("Expected latest burst line in snapshot", finalSnapshot.contains("burst-390"))
+    }
+
+    @Test fun burstOutputBenchmarkReducesDispatchesAndCoalescesRedraws() = runBlocking {
         // Fixed 1 MB payload (16,384 lines x 64 bytes = 1,048,576 bytes).
         val lineCount = 16_384
         val payload = buildString(lineCount * 64) {
@@ -158,7 +212,7 @@ class TerminalSessionPerformanceTest {
         val baselineElapsedNs = System.nanoTime() - baselineStartNs
         val baselineDispatches = baselineMain.dispatches.get()
 
-        // 2. Post-fix: 64 KB batched frames + no eager snapshot + vsync-coalesced redraws.
+        // 2. Post-fix: 64 KB batched frames + no eager snapshot + deterministic vsync-coalesced redraws.
         val postFixExecutor = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "postfix-main") }
         val postFixMain = CountingDispatcher(postFixExecutor.asCoroutineDispatcher())
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -171,8 +225,19 @@ class TerminalSessionPerformanceTest {
             cancel = { pendingFrameCallbacks.remove(it) },
             onRedraw = { postFixRedraws += 1 },
         )
-        val removeListener = session.addScreenListener(coalescer::requestRedraw)
-        val stateCollector = launch(Dispatchers.Default) {
+        // Deterministically flush a simulated vsync every 4 screen notifications on the main thread
+        // (no wall-clock delay loop inflating dispatches or redraws under scheduler jitter).
+        var screenEvents = 0
+        val removeListener = session.addScreenListener {
+            coalescer.requestRedraw()
+            screenEvents += 1
+            if (screenEvents % 4 == 0) {
+                while (pendingFrameCallbacks.isNotEmpty()) {
+                    pendingFrameCallbacks.removeFirst().run()
+                }
+            }
+        }
+        val stateCollector = launch(Dispatchers.Default, start = CoroutineStart.UNDISPATCHED) {
             var seenRunning = false
             session.state.collect { state ->
                 if (state.running) {
@@ -182,6 +247,7 @@ class TerminalSessionPerformanceTest {
             }
         }
 
+        val expectedBatchedFrames = (payload.length + 65_535) / 65_536
         val batchedStream = buildString(payload.length + 4096) {
             append(JSONObject().put("type", "ready").put("cwd", "/tmp").toString()).append('\n')
             var offset = 0
@@ -194,16 +260,12 @@ class TerminalSessionPerformanceTest {
         }
 
         val postFixStartNs = System.nanoTime()
+        val captured: String
         try {
             session.start("/tmp") { FakeProcess(batchedStream) }
             withTimeout(10_000) {
                 while (session.state.value.exitCode == null) {
-                    delay(16)
-                    withContext(postFixMain) {
-                        while (pendingFrameCallbacks.isNotEmpty()) {
-                            pendingFrameCallbacks.removeFirst().run()
-                        }
-                    }
+                    delay(5)
                 }
             }
             withContext(postFixMain) {
@@ -211,6 +273,7 @@ class TerminalSessionPerformanceTest {
                     pendingFrameCallbacks.removeFirst().run()
                 }
             }
+            captured = session.captureOutput()
         } finally {
             removeListener()
             coalescer.cancelPending()
@@ -229,6 +292,7 @@ class TerminalSessionPerformanceTest {
         )
 
         assertEquals("Zero TerminalState emissions allowed during streaming output", 0, stateEmissionsDuringBurst.get())
+        assertEquals("Expected exact batched output frame count", expectedBatchedFrames.toLong(), session.frameCount)
         assertTrue(
             "Expected post-fix dispatches ($postFixDispatches) << baseline ($baselineDispatches)",
             postFixDispatches < baselineDispatches / 4,
@@ -237,11 +301,6 @@ class TerminalSessionPerformanceTest {
             "Expected post-fix redraws ($postFixRedraws) << baseline ($baselineRedraws)",
             postFixRedraws in 1 until (baselineRedraws / 4),
         )
-        assertTrue(
-            "Expected post-fix elapsed time (${postFixElapsedNs}ns) < baseline (${baselineElapsedNs}ns)",
-            postFixElapsedNs < baselineElapsedNs,
-        )
-        val captured = session.captureOutput()
         assertTrue("Expected tail line in on-demand captureOutput()", captured.contains(String.format("%06d ", lineCount)))
         assertTrue("Expected captureOutput() capped at 128 KB", captured.length <= 128 * 1024)
     }

@@ -12,31 +12,43 @@ public final class TerminalSession extends TerminalOutput implements TerminalSes
     }
 
     private final Transport transport;
+    private final Object lock;
     private final TerminalEmulator emulator;
     private Consumer<String> copy;
     private Runnable paste;
 
     public TerminalSession(Transport transport) {
+        this(transport, new Object());
+    }
+
+    public TerminalSession(Transport transport, Object lock) {
         this.transport = transport;
+        this.lock = lock != null ? lock : new Object();
         emulator = new TerminalEmulator(this, 80, 24, 0, 0, 2000, this);
     }
 
     public TerminalEmulator getEmulator() { return emulator; }
 
     public void updateSize(int columns, int rows, int cellWidth, int cellHeight) {
-        emulator.resize(columns, rows, cellWidth, cellHeight);
+        synchronized (lock) {
+            emulator.resize(columns, rows, cellWidth, cellHeight);
+        }
         transport.resize(columns, rows);
     }
 
     public void append(String text) {
-        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
-        emulator.append(bytes, bytes.length);
+        synchronized (lock) {
+            byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+            emulator.append(bytes, bytes.length);
+        }
     }
 
     public void reset() {
-        // RIS returns from alternate screen and resets cursor, modes and color overrides.
-        append("\033[?1049l\033c");
-        emulator.getScreen().clearTranscript();
+        synchronized (lock) {
+            // RIS returns from alternate screen and resets cursor, modes and color overrides.
+            append("\033[?1049l\033c");
+            emulator.getScreen().clearTranscript();
+        }
     }
 
     @Override public void write(byte[] bytes, int offset, int count) {

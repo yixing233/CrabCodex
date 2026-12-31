@@ -55,7 +55,7 @@ class TerminalPanelTest {
                     terminal.requestFocus()
                     terminal.onCreateInputConnection(EditorInfo()).commitText("echo 保留终端输入", 1)
                 }
-                compose.waitUntil(5000) { session.state.value.output.contains("echo 保留终端输入") }
+                compose.waitUntil(5000) { session.captureOutput().contains("echo 保留终端输入") }
                 compose.waitForIdle()
                 capturePreviewScreenshot("terminal-panel.png")
                 val bar = compose.onNodeWithTag("terminal-key-bar").fetchSemanticsNode().boundsInRoot
@@ -94,10 +94,10 @@ class TerminalPanelTest {
                 compose.onAllNodes(hasContentDescription("切换浏览器", substring = true)).onFirst().assertIsSelected()
                 compose.onNodeWithTag("browser-page").assertIsDisplayed()
                 compose.onNodeWithTag("workspace-terminal-tab-$terminalId").performClick().assertIsSelected()
-                assertEquals(true, session.state.value.output.contains("echo 保留终端输入"))
+                assertEquals(true, session.captureOutput().contains("echo 保留终端输入"))
                 scenario.recreate()
                 compose.onNodeWithTag("terminal-page").assertIsDisplayed()
-                assertEquals(true, session.state.value.output.contains("echo 保留终端输入"))
+                assertEquals(true, session.captureOutput().contains("echo 保留终端输入"))
                 assertEquals(revision, session.state.value.generation)
                 compose.onNodeWithContentDescription("关闭侧栏").performClick()
                 compose.onNodeWithTag("composer-input").assertTextEquals("保留聊天草稿")
@@ -105,7 +105,7 @@ class TerminalPanelTest {
                 compose.onNodeWithTag("tools-terminal-card").performClick()
                 compose.onNodeWithTag("terminal-screen").assertIsDisplayed()
                 compose.waitForIdle()
-                assertEquals(true, session.state.value.output.contains("echo 保留终端输入"))
+                assertEquals(true, session.captureOutput().contains("echo 保留终端输入"))
                 scenario.onActivity { current ->
                     val terminal = current.window.decorView.findViewWithTag<TerminalView>("terminal-native-view")
                     terminal.onKeyDown(KeyEvent.KEYCODE_ENTER, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))

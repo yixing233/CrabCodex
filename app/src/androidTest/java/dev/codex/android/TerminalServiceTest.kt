@@ -26,9 +26,9 @@ class TerminalServiceTest {
         val session = TerminalRuntime.session
         suspend fun awaitOutput(value: String) {
             try {
-                withTimeout(10000) { while (!session.state.value.output.contains(value)) delay(50) }
+                withTimeout(10000) { while (!session.captureOutput().contains(value)) delay(50) }
             } catch (error: Exception) {
-                throw AssertionError("Awaiting $value; running=${session.state.value.running}; error=${session.state.value.error}; output=${session.state.value.output.takeLast(3000)}", error)
+                throw AssertionError("Awaiting $value; running=${session.state.value.running}; error=${session.state.value.error}; output=${session.captureOutput().takeLast(3000)}", error)
             }
         }
         session.stop()
